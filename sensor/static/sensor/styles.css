@@ -1,0 +1,58 @@
+.hidden {
+  display: none !important;
+  opacity: 0;
+}
+
+body {
+  background-color: #1e1e1e;
+  color: #e0e0e0; 
+  min-height: 100vh;
+}
+
+.glass-nav {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px); 
+  /* -webkit-backdrop-filter: blur(10px);  */
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: 15px; 
+  margin-top: 20px;
+}
+
+/* Navigation Links Styling */
+.navbar-dark .navbar-nav .nav-link {
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.navbar-dark .navbar-nav .nav-link:hover,
+.navbar-dark .navbar-nav .nav-link.active {
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+}
+
+/* Width Logic: Desktop vs Tablet vs Mobile */
+.nav-container-wrapper {
+  width: 80%; /* Default Desktop: 80% */
+  margin: 0 auto; /* Center it */
+}
+
+/* Tablet Breakpoint (roughly < 992px) */
+@media (max-width: 991.98px) {
+  .nav-container-wrapper {
+    width: 95%;
+  }
+}
+
+/* Mobile Breakpoint (roughly < 576px) */
+@media (max-width: 576px) {
+  .nav-container-wrapper {
+    width: 90%;
+    /* margin-top: 0; */
+  }
+}
+
+.text-xxs {
+    font-size: 0.65rem;
+}
