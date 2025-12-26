@@ -146,8 +146,20 @@ Monitor: Dashboard {% endblock %} {% block content %}
   }
 
   function tempColor(temp) {
-    return 0
+    if (temp <= 16) {
+      return `hsla(212, 100%, 30%, .8)`;
+    } else if (temp >= 30) {
+      return `hsla(30, 100%, 30%, .8)`;
+    } else {
+      const ratio = (temp - 16) / (30 - 16);
+      const hue = 212 - ratio * (212 - 30);
+      return `hsla(${hue}, 100%, 30%, .8)`;
+    }
   }
+
+  document.getElementById("temp-card").style.background = tempColor(
+    parseFloat(document.getElementById("temp").innerText)
+  );
 
   document.getElementById("aqi-card").style.background = aqiColor(
     parseInt(document.getElementById(`aqi-${active_country}`).innerText)
@@ -183,6 +195,11 @@ Monitor: Dashboard {% endblock %} {% block content %}
           // Update AQI card background color
           document.getElementById("aqi-card").style.background = aqiColor(
             parseInt(document.getElementById(`aqi-${active_country}`).innerText)
+          );
+
+          // Update Temp card background color
+          document.getElementById("temp-card").style.background = tempColor(
+             data.temperature
           );
         }
       })

@@ -27,7 +27,7 @@ def index(request):
             local_timestamp = timezone.localtime(current_reading.timestamp) # using UTC, so convert to local time
             data = {
                 'timestamp': local_timestamp.strftime("%d %B, %Y %I:%M:%S %p"),
-                'temperature': f"{current_reading.temperature:.1f}",
+                'temperature': round(current_reading.temperature),
                 'humidity': int(current_reading.humidity),
                 'co2': int(current_reading.co2),
                 'pm1_0': int(current_reading.pm1_0),
