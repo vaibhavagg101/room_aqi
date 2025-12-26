@@ -68,13 +68,12 @@ Monitor: Dashboard {% endblock %} {% block content %}
         </div>
 
         <table
-          class="table table-dark table-borderless table-sm w-100"
+          class="text-white-70 table-borderless table-sm w-100"
           style="
-            background: rgba(0, 0, 0, 0.2);
+            background-color: transparent;
             border-radius: 10px;
             overflow: hidden;
-          "
-        >
+          ">
           <thead>
             <tr class="text-white-50 border-bottom border-secondary">
               <th>Particle</th>
@@ -113,29 +112,29 @@ Monitor: Dashboard {% endblock %} {% block content %}
   </div>
 </div>
 
-<div class="mx-auto" style="width: 80%">
-  <h5 class="text-white-50 mb-3">Full Sensor Readings</h5>
-  <div class="table-responsive">
-    <table class="table table-dark table-hover border border-secondary">
-      <thead>
-        <tr>
-          <th>Timestamp</th>
-          <th>Temp</th>
-          <th>Humidity</th>
-          <th>CO2</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td id="ts">{{ reading.timestamp|date:"d F, Y h:i:s A" }}</td>
-          <td id="temp">{{ reading.temperature|floatformat:"1" }} °C</td>
-          <td id="hum">{{ reading.humidity|floatformat:"0" }}%</td>
-          <td id="co2">{{ reading.co2|floatformat:"0" }} ppm</td>
-        </tr>
-      </tbody>
-    </table>
+<div class="glass-nav mx-auto p-4 mb-5" style="width: 80%; border-radius: 20px;">  
+  <div class="row my-4 align-items-center">
+    <div class="col-md-4 text-center mb-3 mb-md-0">
+      <div id="temp-card" class="card border-0 py-4 text-white" id="temp-card" style="transition: background 1s ease; border-radius: 15px; background: rgba(0, 0, 0, 0.2);">
+        <h4 class="text-white-50">Temperature</h4>
+        <h1 id="temp">{{ reading.temperature|floatformat:"0" }} °C</h1>
+      </div>
+    </div>
+    <div class="col-md-4 text-center mb-3 mb-md-0">
+      <div id="hum-card" class="card border-0 py-4 text-white" id="hum-card" style="transition: background 1s ease; border-radius: 15px; background: rgba(0, 0, 0, 0.2);">
+        <h4 class="text-white-50">Humidity</h4>
+        <h1 id="hum">{{ reading.humidity|floatformat:"0" }}%</h1>
+      </div>
+    </div>
+    <div class="col-md-4 text-center mb-3 mb-md-0">
+      <div id="co2-card" class="card border-0 py-4 text-white" id="co2-card" style="transition: background 1s ease; border-radius: 15px; background: rgba(0, 0, 0, 0.2);">
+        <h4 class="text-white-50">CO2</h4>
+        <h1 id="co2">{{ reading.co2|floatformat:"0" }} ppm</h1>
+      </div>
+    </div>
   </div>
 </div>
+<p class="text-center text-white-50" id="ts">{{ reading.timestamp|date:"d F, Y h:i:s A" }} IST</p> id=""
 
 <script>
   active_country = "india";
@@ -144,6 +143,10 @@ Monitor: Dashboard {% endblock %} {% block content %}
     value_limiter = Math.min(Math.max(aqi, 0), 200);
     hue = 120 - (value_limiter / 200) * 120;
     return `hsla(${hue}, 100%, 30%, .8)`;
+  }
+
+  function tempColor(temp) {
+    return 0
   }
 
   document.getElementById("aqi-card").style.background = aqiColor(
@@ -237,5 +240,4 @@ Monitor: Dashboard {% endblock %} {% block content %}
 
   setInterval(refreshData, 5000);
 </script>
-
 {% endblock %}
