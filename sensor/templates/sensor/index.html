@@ -134,7 +134,7 @@ Monitor: Dashboard {% endblock %} {% block content %}
     </div>
   </div>
 </div>
-<p class="text-center text-white-50" id="ts">{{ reading.timestamp|date:"d F, Y h:i:s A" }} IST</p> id=""
+<p class="text-center text-white-50" id="ts">{{ reading.timestamp|date:"d F, Y h:i:s A" }} IST</p>
 
 <script>
   active_country = "india";
@@ -169,7 +169,7 @@ Monitor: Dashboard {% endblock %} {% block content %}
     fetch("", { headers: { "X-Requested-With": "XMLHttpRequest" } })
       .then((response) => response.json())
       .then((data) => {
-        document.getElementById("ts").innerText = data.timestamp;
+        document.getElementById("ts").innerText = data.timestamp + " IST";
         document.getElementById("temp").innerText = data.temperature + " °C";
         document.getElementById("hum").innerText = data.humidity + "%";
         document.getElementById("co2").innerText = data.co2 + " ppm";
@@ -192,12 +192,10 @@ Monitor: Dashboard {% endblock %} {% block content %}
             .getElementById("stale-warning")
             .classList.remove("alert", "alert-dark");
 
-          // Update AQI card background color
           document.getElementById("aqi-card").style.background = aqiColor(
             parseInt(document.getElementById(`aqi-${active_country}`).innerText)
           );
 
-          // Update Temp card background color
           document.getElementById("temp-card").style.background = tempColor(
              data.temperature
           );
