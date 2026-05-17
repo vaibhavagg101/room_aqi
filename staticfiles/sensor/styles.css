@@ -1,0 +1,62 @@
+.hidden {
+  display: none !important;
+}
+
+/* ── Base ────────────────────────────────────────────── */
+body {
+  background-color: #eef2f7;
+  color: #1e293b;
+  min-height: 100vh;
+}
+
+/* ── Glass panel (cards / navbar) ────────────────────── */
+.glass-nav {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+  border-radius: 15px;
+  margin-top: 20px;
+}
+
+/* ── Navbar links ────────────────────────────────────── */
+.navbar-light .navbar-brand {
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.navbar-light .navbar-nav .nav-link {
+  color: rgba(30, 41, 59, 0.6);
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.navbar-light .navbar-nav .nav-link:hover,
+.navbar-light .navbar-nav .nav-link.active {
+  color: #1e293b;
+}
+
+/* hamburger icon in light mode */
+.navbar-toggler-icon {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2830,41,59,0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+/* ── Layout widths ───────────────────────────────────── */
+.nav-container-wrapper {
+  width: 80%;
+  margin: 0 auto;
+}
+
+@media (max-width: 991.98px) {
+  .nav-container-wrapper { width: 95%; }
+}
+
+@media (max-width: 576px) {
+  .nav-container-wrapper { width: 90%; }
+}
+
+/* ── Utility ─────────────────────────────────────────── */
+.text-xxs { font-size: 0.65rem; }
+
+.text-muted-strong { color: #64748b; }

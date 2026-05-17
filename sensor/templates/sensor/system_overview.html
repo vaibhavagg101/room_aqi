@@ -1,11 +1,403 @@
-{% extends 'sensor/base.html' %} 
-
+{% extends 'sensor/base.html' %}
 {% load static %}
 
-{% block title %}
-    AQI Monitor: System Overview
-{% endblock %} 
+{% block title %}AQI Monitor: System Overview{% endblock %}
 
 {% block content %}
-To be implemented: System Overview Page
+<div class="container-fluid px-3 px-md-5 pb-5">
+
+  <!-- Header -->
+  <div class="text-center mb-4">
+    <h2 class="fw-bold mb-1" style="color: #1e293b;">System Overview</h2>
+    <p class="mb-0" style="color: #64748b;">Hardware, sensors, and how everything works</p>
+  </div>
+
+  <!-- What is this -->
+  <div class="glass-nav p-4 mb-4" style="border-radius: 16px;">
+    <h5 class="fw-semibold mb-2" style="color: #1e293b;">About this project</h5>
+    <p style="color: #475569;" class="mb-2">
+      A continuously-running indoor air quality monitor built on a Raspberry Pi 5.
+      Two I²C sensors measure particulate matter, CO₂, temperature, and humidity every 5 seconds.
+      Readings are stored in a local SQLite database, aggregated into hourly and daily summaries, and served
+      through a Django web application on the local network and remotely via a Cloudflare tunnel.
+    </p>
+    <p style="color: #475569;" class="mb-0">
+      AQI is calculated in real time against three national standards — India (CPCB), USA (EPA 2024), and
+      China (HJ 633-2012) — allowing the room's air quality to be compared to what each country considers
+      safe.
+    </p>
+  </div>
+
+  <!-- Hardware -->
+  <div class="row g-4 mb-4">
+
+    <!-- Raspberry Pi -->
+    <div class="col-md-4">
+      <div class="glass-nav p-4 h-100" style="border-radius: 16px;">
+        <div class="hw-header mb-3">
+          <div class="hw-badge rpi-badge">RPi 5</div>
+          <div>
+            <h6 class="fw-semibold mb-0" style="color: #1e293b;">Raspberry Pi 5</h6>
+            <small style="color: #94a3b8;">Model B Rev 1.0 — main compute unit</small>
+          </div>
+        </div>
+        <table class="spec-table w-100">
+          <tr><td>CPU</td><td>Cortex-A76 quad-core, 2.4 GHz</td></tr>
+          <tr><td>OS</td><td>Debian GNU/Linux 13 (Trixie)</td></tr>
+          <tr><td>Connectivity</td><td>Gigabit Ethernet, Wi-Fi 5</td></tr>
+          <tr><td>Sensor bus</td><td>I²C — /dev/i2c-1</td></tr>
+          <tr><td>Storage</td><td>microSD (SQLite database)</td></tr>
+          <tr><td>Power</td><td>Always-on, low power draw</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- SPS30 -->
+    <div class="col-md-4">
+      <div class="glass-nav p-4 h-100" style="border-radius: 16px;">
+        <div class="hw-header mb-3">
+          <div class="hw-badge pm-badge">PM</div>
+          <div>
+            <h6 class="fw-semibold mb-0" style="color: #1e293b;">Sensirion SPS30</h6>
+            <small style="color: #94a3b8;">Particulate matter sensor</small>
+          </div>
+        </div>
+        <table class="spec-table w-100">
+          <tr><td>I²C Address</td><td>0x69</td></tr>
+          <tr><td>PM 1.0</td><td>Particles &lt; 1 µm (µg/m³)</td></tr>
+          <tr><td>PM 2.5</td><td>Particles &lt; 2.5 µm (µg/m³)</td></tr>
+          <tr><td>PM 4.0</td><td>Particles &lt; 4 µm (µg/m³)</td></tr>
+          <tr><td>PM 10</td><td>Particles &lt; 10 µm (µg/m³)</td></tr>
+          <tr><td>Accuracy</td><td>±10 µg/m³ or ±10%</td></tr>
+          <tr><td>Method</td><td>Laser scattering, auto-cleaning fan</td></tr>
+          <tr><td>Sampling</td><td>Averaged over 5-second windows</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- SCD41 -->
+    <div class="col-md-4">
+      <div class="glass-nav p-4 h-100" style="border-radius: 16px;">
+        <div class="hw-header mb-3">
+          <div class="hw-badge co2-badge">CO₂</div>
+          <div>
+            <h6 class="fw-semibold mb-0" style="color: #1e293b;">Sensirion SCD41</h6>
+            <small style="color: #94a3b8;">CO₂, temperature &amp; humidity sensor</small>
+          </div>
+        </div>
+        <table class="spec-table w-100">
+          <tr><td>I²C Address</td><td>0x62</td></tr>
+          <tr><td>CO₂ range</td><td>400–5000 ppm (±40 ppm)</td></tr>
+          <tr><td>Temperature</td><td>−10 to +60 °C (±0.8 °C)</td></tr>
+          <tr><td>Humidity</td><td>0–100 % RH (±6 % RH)</td></tr>
+          <tr><td>Method</td><td>Photoacoustic NDIR for CO₂</td></tr>
+          <tr><td>Calibration</td><td>Automatic self-calibration (ASC)</td></tr>
+          <tr><td>Interval</td><td>One measurement per 5 seconds</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Pipeline -->
+  <div class="glass-nav p-4 mb-4" style="border-radius: 16px;">
+    <h5 class="fw-semibold mb-4" style="color: #1e293b;">Data Pipeline</h5>
+    <div class="pipeline-row">
+
+      <div class="pipeline-step">
+        <div class="step-num">1</div>
+        <div class="step-title">Sensor reading</div>
+        <div class="step-desc">SPS30 + SCD41 polled every 5 s over I²C. PM values are averaged within each window.</div>
+      </div>
+
+      <div class="pipeline-arrow">&rarr;</div>
+
+      <div class="pipeline-step">
+        <div class="step-num">2</div>
+        <div class="step-title">Raw storage</div>
+        <div class="step-desc"><code>SensorReading</code> row written to SQLite with all measurements and AQI values.</div>
+      </div>
+
+      <div class="pipeline-arrow">&rarr;</div>
+
+      <div class="pipeline-step">
+        <div class="step-num">3</div>
+        <div class="step-title">2-min averages</div>
+        <div class="step-desc">Every 24 readings (~2 min), a <code>TwoMinuteAverages</code> record is computed.</div>
+      </div>
+
+      <div class="pipeline-arrow">&rarr;</div>
+
+      <div class="pipeline-step">
+        <div class="step-num">4</div>
+        <div class="step-title">Hourly averages</div>
+        <div class="step-desc">A nightly job aggregates 2-min data into <code>HourlyAverages</code> — one row per hour.</div>
+      </div>
+
+      <div class="pipeline-arrow">&rarr;</div>
+
+      <div class="pipeline-step">
+        <div class="step-num">5</div>
+        <div class="step-title">Daily high/low</div>
+        <div class="step-desc">Same job writes peak and minimum values per day into <code>HighLowData</code> for long-term trends.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- AQI Standards -->
+  <div class="glass-nav p-4 mb-4" style="border-radius: 16px;">
+    <h5 class="fw-semibold mb-3" style="color: #1e293b;">AQI Standards</h5>
+    <div class="row g-3">
+
+      <div class="col-md-4">
+        <div class="aqi-card p-3 h-100">
+          <div class="d-flex align-items-center mb-3 gap-2">
+            <span class="country-flag">🇮🇳</span>
+            <span class="fw-semibold" style="color: #1e293b;">India — CPCB</span>
+          </div>
+          <div class="aqi-scale">
+            <div class="aqi-band" style="--c:#22c55e;">0–50<span>Good</span></div>
+            <div class="aqi-band" style="--c:#84cc16;">51–100<span>Satisfactory</span></div>
+            <div class="aqi-band" style="--c:#eab308;">101–200<span>Moderate</span></div>
+            <div class="aqi-band" style="--c:#f97316;">201–300<span>Poor</span></div>
+            <div class="aqi-band" style="--c:#ef4444;">301–400<span>Very Poor</span></div>
+            <div class="aqi-band" style="--c:#991b1b;">401–500<span>Severe</span></div>
+          </div>
+          <small class="d-block mt-3" style="color: #94a3b8;">Final AQI = max(PM2.5 sub-index, PM10 sub-index)</small>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="aqi-card p-3 h-100">
+          <div class="d-flex align-items-center mb-3 gap-2">
+            <span class="country-flag">🇺🇸</span>
+            <span class="fw-semibold" style="color: #1e293b;">USA — EPA 2024</span>
+          </div>
+          <div class="aqi-scale">
+            <div class="aqi-band" style="--c:#22c55e;">0–50<span>Good</span></div>
+            <div class="aqi-band" style="--c:#eab308;">51–100<span>Moderate</span></div>
+            <div class="aqi-band" style="--c:#f97316;">101–150<span>Unhealthy (sensitive)</span></div>
+            <div class="aqi-band" style="--c:#ef4444;">151–200<span>Unhealthy</span></div>
+            <div class="aqi-band" style="--c:#a855f7;">201–300<span>Very Unhealthy</span></div>
+            <div class="aqi-band" style="--c:#991b1b;">301–500<span>Hazardous</span></div>
+          </div>
+          <small class="d-block mt-3" style="color: #94a3b8;">Updated PM2.5 breakpoints (January 2024 revision)</small>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="aqi-card p-3 h-100">
+          <div class="d-flex align-items-center mb-3 gap-2">
+            <span class="country-flag">🇨🇳</span>
+            <span class="fw-semibold" style="color: #1e293b;">China — HJ 633-2012</span>
+          </div>
+          <div class="aqi-scale">
+            <div class="aqi-band" style="--c:#22c55e;">0–50<span>Excellent</span></div>
+            <div class="aqi-band" style="--c:#84cc16;">51–100<span>Good</span></div>
+            <div class="aqi-band" style="--c:#eab308;">101–150<span>Lightly Polluted</span></div>
+            <div class="aqi-band" style="--c:#f97316;">151–200<span>Moderately Polluted</span></div>
+            <div class="aqi-band" style="--c:#ef4444;">201–300<span>Heavily Polluted</span></div>
+            <div class="aqi-band" style="--c:#991b1b;">301–500<span>Severely Polluted</span></div>
+          </div>
+          <small class="d-block mt-3" style="color: #94a3b8;">Seven-level scale per GB 3095-2012</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Software Stack -->
+  <div class="glass-nav p-4" style="border-radius: 16px;">
+    <h5 class="fw-semibold mb-3" style="color: #1e293b;">Software Stack</h5>
+    <div class="row g-3">
+      <div class="col-6 col-sm-4 col-lg-2">
+        <div class="sw-card p-3 text-center h-100">
+          <div class="sw-abbr" style="background: #dbeafe; color: #1d4ed8;">Py</div>
+          <div class="sw-name">Python 3</div>
+          <div class="sw-role">Sensor driver &amp; data logic</div>
+        </div>
+      </div>
+      <div class="col-6 col-sm-4 col-lg-2">
+        <div class="sw-card p-3 text-center h-100">
+          <div class="sw-abbr" style="background: #dcfce7; color: #15803d;">Dj</div>
+          <div class="sw-name">Django</div>
+          <div class="sw-role">Web framework, ORM &amp; dev server</div>
+        </div>
+      </div>
+      <div class="col-6 col-sm-4 col-lg-2">
+        <div class="sw-card p-3 text-center h-100">
+          <div class="sw-abbr" style="background: #e0f2fe; color: #0369a1;">DB</div>
+          <div class="sw-name">SQLite</div>
+          <div class="sw-role">Local time-series storage</div>
+        </div>
+      </div>
+      <div class="col-6 col-sm-4 col-lg-2">
+        <div class="sw-card p-3 text-center h-100">
+          <div class="sw-abbr" style="background: #fef9c3; color: #a16207;">Sd</div>
+          <div class="sw-name">Systemd</div>
+          <div class="sw-role">Runs Django &amp; sensor services</div>
+        </div>
+      </div>
+      <div class="col-6 col-sm-4 col-lg-2">
+        <div class="sw-card p-3 text-center h-100">
+          <div class="sw-abbr" style="background: #fce7f3; color: #be185d;">CF</div>
+          <div class="sw-name">Cloudflare</div>
+          <div class="sw-role">Tunnel for remote access</div>
+        </div>
+      </div>
+      <div class="col-6 col-sm-4 col-lg-2">
+        <div class="sw-card p-3 text-center h-100">
+          <div class="sw-abbr" style="background: #ede9fe; color: #6d28d9;">Ch</div>
+          <div class="sw-name">Chart.js</div>
+          <div class="sw-role">Interactive data graphs</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<style>
+/* Hardware badge + header */
+.hw-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hw-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+.rpi-badge { background: #fee2e2; color: #b91c1c; }
+.pm-badge  { background: #ffedd5; color: #c2410c; }
+.co2-badge { background: #ede9fe; color: #6d28d9; }
+
+/* Spec table */
+.spec-table td {
+  padding: 5px 0;
+  font-size: 0.82rem;
+  vertical-align: top;
+}
+.spec-table td:first-child {
+  color: #94a3b8;
+  padding-right: 14px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.spec-table td:last-child { color: #334155; }
+
+/* Pipeline */
+.pipeline-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pipeline-step {
+  flex: 1;
+  min-width: 130px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 14px;
+}
+.step-num {
+  width: 26px;
+  height: 26px;
+  background: #2563eb;
+  color: #fff;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.step-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 5px;
+}
+.step-desc {
+  font-size: 0.76rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+.step-desc code {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.73rem;
+}
+.pipeline-arrow {
+  color: #cbd5e1;
+  font-size: 1.3rem;
+  align-self: center;
+  flex-shrink: 0;
+}
+@media (max-width: 767px) {
+  .pipeline-row  { flex-direction: column; }
+  .pipeline-arrow { transform: rotate(90deg); align-self: center; }
+}
+
+/* AQI cards */
+.aqi-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.aqi-scale { display: flex; flex-direction: column; gap: 4px; }
+.aqi-band {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #334155;
+  padding: 3px 0;
+}
+.aqi-band::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+  flex-shrink: 0;
+}
+.aqi-band span {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 0.74rem;
+}
+.country-flag { font-size: 1.1rem; }
+
+/* Software stack */
+.sw-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.sw-abbr {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin: 0 auto 8px;
+}
+.sw-name { font-size: 0.85rem; font-weight: 600; color: #1e293b; }
+.sw-role { font-size: 0.72rem; color: #64748b; margin-top: 3px; line-height: 1.35; }
+</style>
 {% endblock %}

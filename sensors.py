@@ -71,11 +71,11 @@ def main():
         
         try:
             while True:
-                # We collect data from SPS30 for approx 5 seconds while waiting for SCD4x
+                # Collect data from SPS30 for approx 5 seconds while waiting for SCD4x
                 sps_sums = [0] * 10
                 sps_count = 0
                 
-                # We target a 5-second window to match SCD41
+                # 5 second window to match SCD41
                 end_time = time.time() + 5.0
                 
                 while time.time() < end_time:

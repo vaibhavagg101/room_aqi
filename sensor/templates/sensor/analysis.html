@@ -1,11 +1,391 @@
-{% extends 'sensor/base.html' %} 
-
+{% extends 'sensor/base.html' %}
 {% load static %}
 
-{% block title %}
-    AQI Monitor: Analysis
-{% endblock %} 
+{% block title %}AQI Monitor: Analysis{% endblock %}
 
 {% block content %}
-To be implemented: Analysis Page Content
+<div class="container-fluid px-3 px-md-5 pb-5">
+
+  <!-- Header -->
+  <div class="text-center mb-4">
+    <h2 style="color: #1e293b;" class="fw-bold mb-1">Historical Analysis</h2>
+    <p style="color: #64748b;" class="mb-0">Air quality and climate trends over time</p>
+  </div>
+
+  <!-- Controls -->
+  <div class="glass-nav p-3 mb-4" style="border-radius: 16px;">
+    <div class="row g-3 align-items-end">
+
+      <div class="col-12 col-md-auto">
+        <label class="ctrl-label d-block mb-2">Date Range</label>
+        <div class="btn-group" role="group" id="rangeGroup">
+          <button class="btn btn-outline-secondary btn-sm" data-range="7">7 Days</button>
+          <button class="btn btn-outline-secondary btn-sm active" data-range="30">30 Days</button>
+          <button class="btn btn-outline-secondary btn-sm" data-range="90">90 Days</button>
+          <button class="btn btn-outline-secondary btn-sm" data-range="all">All Time</button>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-auto">
+        <label class="ctrl-label d-block mb-2">Time Axis</label>
+        <div class="btn-group" role="group" id="granularityGroup">
+          <button class="btn btn-outline-secondary btn-sm active" data-gran="daily">Daily</button>
+          <button class="btn btn-outline-secondary btn-sm" data-gran="weekly">Weekly</button>
+          <button class="btn btn-outline-secondary btn-sm" data-gran="biweekly">Bi-weekly</button>
+          <button class="btn btn-outline-secondary btn-sm" data-gran="monthly">Monthly</button>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-auto">
+        <span id="loadingIndicator" class="hidden" style="color: #94a3b8; font-size: 0.82rem;">Loading...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Air Quality Chart -->
+  <div class="glass-nav p-4 mb-4" style="border-radius: 16px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h5 class="mb-0" style="color: #1e293b;">Particulate Matter &amp; AQI</h5>
+        <small class="axis-hint">Left — Concentration (µg/m³) &nbsp;&middot;&nbsp; Right — AQI (0–500)</small>
+      </div>
+      <div class="d-flex flex-wrap gap-2" id="aqiToggles">
+        <button class="toggle-btn active" data-key="pm1_0"     style="--c:#d97706;">PM 1.0</button>
+        <button class="toggle-btn active" data-key="pm2_5"     style="--c:#ea580c;">PM 2.5</button>
+        <button class="toggle-btn active" data-key="pm4_0"     style="--c:#dc2626;">PM 4.0</button>
+        <button class="toggle-btn active" data-key="pm10"      style="--c:#991b1b;">PM 10</button>
+        <button class="toggle-btn active" data-key="aqi_india" style="--c:#0d9488;">AQI India</button>
+        <button class="toggle-btn active" data-key="aqi_usa"   style="--c:#0284c7;">AQI USA</button>
+        <button class="toggle-btn active" data-key="aqi_china" style="--c:#7c3aed;">AQI China</button>
+      </div>
+    </div>
+    <div style="position: relative; height: 320px;">
+      <canvas id="aqiChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Climate Chart -->
+  <div class="glass-nav p-4 mb-4" style="border-radius: 16px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h5 class="mb-0" style="color: #1e293b;">Climate</h5>
+        <small class="axis-hint">Left — CO₂ (ppm) &nbsp;&middot;&nbsp; Right — Temperature (°C) &amp; Humidity (%)</small>
+      </div>
+      <div class="d-flex flex-wrap gap-2" id="climateToggles">
+        <button class="toggle-btn active" data-key="co2"         style="--c:#7c3aed;">CO₂</button>
+        <button class="toggle-btn active" data-key="temperature" style="--c:#ea580c;">Temperature</button>
+        <button class="toggle-btn active" data-key="humidity"    style="--c:#059669;">Humidity</button>
+      </div>
+    </div>
+    <div style="position: relative; height: 320px;">
+      <canvas id="climateChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Summary Stats -->
+  <div class="glass-nav p-4" style="border-radius: 16px;">
+    <h5 class="mb-3" style="color: #1e293b;">Period Summary</h5>
+    <div class="row g-3" id="summaryStats">
+      <div class="col-12 text-center" style="color: #94a3b8;">Loading summary...</div>
+    </div>
+  </div>
+
+</div>
+
+<style>
+.ctrl-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+.axis-hint { font-size: 0.75rem; color: #94a3b8; }
+
+/* Toggle buttons */
+.toggle-btn {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  border-radius: 20px;
+  padding: 4px 13px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.18s;
+  white-space: nowrap;
+}
+.toggle-btn.active {
+  background: color-mix(in srgb, var(--c) 12%, white);
+  border-color: var(--c);
+  color: color-mix(in srgb, var(--c) 85%, black);
+  font-weight: 500;
+}
+.toggle-btn:hover:not(.active) {
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+/* Summary stat cards */
+.stat-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.stat-label { font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-value { font-size: 1.4rem; font-weight: 600; color: #1e293b; }
+.stat-unit  { font-size: 0.75rem; color: #94a3b8; margin-left: 2px; }
+.stat-range { font-size: 0.71rem; color: #94a3b8; margin-top: 2px; }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+/* ── State ─────────────────────────────────────────────── */
+let currentRange = '30';
+let currentGran  = 'daily';
+let rawData      = [];
+
+const DATASETS = {
+  pm1_0:       { label: 'PM 1.0',      color: '#d97706', yAxis: 'yPM'  },
+  pm2_5:       { label: 'PM 2.5',      color: '#ea580c', yAxis: 'yPM'  },
+  pm4_0:       { label: 'PM 4.0',      color: '#dc2626', yAxis: 'yPM'  },
+  pm10:        { label: 'PM 10',       color: '#991b1b', yAxis: 'yPM'  },
+  aqi_india:   { label: 'AQI India',   color: '#0d9488', yAxis: 'yAQI' },
+  aqi_usa:     { label: 'AQI USA',     color: '#0284c7', yAxis: 'yAQI' },
+  aqi_china:   { label: 'AQI China',   color: '#7c3aed', yAxis: 'yAQI' },
+  co2:         { label: 'CO₂',         color: '#7c3aed', yAxis: 'yCO2' },
+  temperature: { label: 'Temperature', color: '#ea580c', yAxis: 'yTH'  },
+  humidity:    { label: 'Humidity',    color: '#059669', yAxis: 'yTH'  },
+};
+
+const activeKeys = new Set(Object.keys(DATASETS));
+
+/* ── Shared chart config ────────────────────────────────── */
+const GRID   = 'rgba(0,0,0,0.06)';
+const TICK   = '#94a3b8';
+const BORDER = '#e2e8f0';
+
+const sharedScaleX = {
+  ticks: { color: TICK, maxRotation: 40, font: { size: 11 } },
+  grid:  { color: GRID },
+  border: { color: BORDER },
+};
+
+function axisLeft(title, minVal) {
+  return {
+    position: 'left',
+    min: minVal ?? 0,
+    title: { display: true, text: title, color: '#94a3b8', font: { size: 11 } },
+    ticks:  { color: TICK, font: { size: 11 } },
+    grid:   { color: GRID },
+    border: { color: BORDER },
+  };
+}
+
+function axisRight(title, minVal, maxVal) {
+  return {
+    position: 'right',
+    min: minVal,
+    max: maxVal,
+    title: { display: true, text: title, color: '#94a3b8', font: { size: 11 } },
+    ticks:  { color: TICK, font: { size: 11 } },
+    grid:   { drawOnChartArea: false },
+    border: { color: BORDER },
+  };
+}
+
+const tooltipStyle = {
+  backgroundColor: '#ffffff',
+  borderColor: '#e2e8f0',
+  borderWidth: 1,
+  titleColor: '#64748b',
+  bodyColor: '#1e293b',
+  padding: 10,
+  callbacks: {
+    label: ctx => {
+      const v = ctx.raw;
+      if (v === null || v === undefined) return null;
+      const units = {
+        'PM 1.0': ' µg/m³', 'PM 2.5': ' µg/m³', 'PM 4.0': ' µg/m³', 'PM 10': ' µg/m³',
+        'AQI India': '', 'AQI USA': '', 'AQI China': '',
+        'CO₂': ' ppm', 'Temperature': ' °C', 'Humidity': '%',
+      };
+      return ` ${ctx.dataset.label}: ${v.toFixed(1)}${units[ctx.dataset.label] ?? ''}`;
+    }
+  }
+};
+
+function makeDataset(key, data) {
+  const cfg = DATASETS[key];
+  return {
+    label: cfg.label,
+    data,
+    yAxisID: cfg.yAxis,
+    borderColor: cfg.color,
+    backgroundColor: cfg.color + '18',
+    pointRadius: data.length > 60 ? 0 : 3,
+    pointHoverRadius: 5,
+    borderWidth: 2,
+    tension: 0.3,
+    fill: false,
+    spanGaps: true,
+  };
+}
+
+/* ── Chart instances ────────────────────────────────────── */
+let aqiChart, climateChart;
+
+function buildCharts(labels, pointMap) {
+  const aqiKeys     = ['pm1_0','pm2_5','pm4_0','pm10','aqi_india','aqi_usa','aqi_china'];
+  const climateKeys = ['co2','temperature','humidity'];
+
+  if (aqiChart) aqiChart.destroy();
+  aqiChart = new Chart(document.getElementById('aqiChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: aqiKeys.filter(k => activeKeys.has(k)).map(k => makeDataset(k, pointMap[k])),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: tooltipStyle },
+      scales: {
+        x:    sharedScaleX,
+        yPM:  axisLeft('µg/m³', 0),
+        yAQI: axisRight('AQI', 0, 500),
+      },
+    },
+  });
+
+  if (climateChart) climateChart.destroy();
+  climateChart = new Chart(document.getElementById('climateChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: climateKeys.filter(k => activeKeys.has(k)).map(k => makeDataset(k, pointMap[k])),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: tooltipStyle },
+      scales: {
+        x:    sharedScaleX,
+        yCO2: axisLeft('CO₂ ppm', 300),
+        yTH:  axisRight('°C / %', 0, 100),
+      },
+    },
+  });
+}
+
+/* ── Label formatting ───────────────────────────────────── */
+function fmtLabel(iso, gran) {
+  const d = new Date(iso + 'T00:00:00');
+  if (gran === 'monthly')
+    return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+/* ── Summary ────────────────────────────────────────────── */
+function buildSummary(data) {
+  if (!data.length) {
+    document.getElementById('summaryStats').innerHTML =
+      '<div class="col-12 text-center" style="color:#94a3b8;">No data for this period.</div>';
+    return;
+  }
+
+  function stat(key, label, unit, dec = 1) {
+    const vals = data.map(d => d[key]).filter(v => v != null);
+    if (!vals.length) return null;
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    return { label, unit, avg: avg.toFixed(dec),
+             min: Math.min(...vals).toFixed(dec), max: Math.max(...vals).toFixed(dec) };
+  }
+
+  const defs = [
+    stat('pm2_5',      'PM 2.5',      ' µg/m³'),
+    stat('pm10',       'PM 10',       ' µg/m³'),
+    stat('aqi_india',  'AQI India',   '', 0),
+    stat('aqi_usa',    'AQI USA',     '', 0),
+    stat('co2',        'CO₂',         ' ppm', 0),
+    stat('temperature','Temperature', ' °C'),
+    stat('humidity',   'Humidity',    '%'),
+  ].filter(Boolean);
+
+  document.getElementById('summaryStats').innerHTML = defs.map(s => `
+    <div class="col-6 col-sm-4 col-lg-3">
+      <div class="stat-card">
+        <div class="stat-label">${s.label}</div>
+        <div class="stat-value">${s.avg}<span class="stat-unit">${s.unit}</span></div>
+        <div class="stat-range">Low ${s.min}${s.unit} &middot; High ${s.max}${s.unit}</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ── Data fetch ─────────────────────────────────────────── */
+function buildPointMap(data) {
+  const keys = ['pm1_0','pm2_5','pm4_0','pm10','aqi_india','aqi_usa','aqi_china',
+                'co2','temperature','humidity'];
+  const m = {};
+  keys.forEach(k => { m[k] = data.map(d => d[k]); });
+  return m;
+}
+
+async function loadData() {
+  document.getElementById('loadingIndicator').classList.remove('hidden');
+  try {
+    const res  = await fetch(`/analysis/data/?granularity=${currentGran}&range=${currentRange}`);
+    const json = await res.json();
+    rawData = json.data;
+    const labels   = rawData.map(d => fmtLabel(d.date, currentGran));
+    const pointMap = buildPointMap(rawData);
+    buildCharts(labels, pointMap);
+    buildSummary(rawData);
+  } catch (e) {
+    console.error(e);
+  } finally {
+    document.getElementById('loadingIndicator').classList.add('hidden');
+  }
+}
+
+/* ── Toggle buttons ─────────────────────────────────────── */
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.key;
+    if (activeKeys.has(key)) { activeKeys.delete(key); btn.classList.remove('active'); }
+    else                     { activeKeys.add(key);    btn.classList.add('active');    }
+    if (rawData.length) {
+      const labels   = rawData.map(d => fmtLabel(d.date, currentGran));
+      const pointMap = buildPointMap(rawData);
+      buildCharts(labels, pointMap);
+    }
+  });
+});
+
+/* ── Control buttons ────────────────────────────────────── */
+document.querySelectorAll('#rangeGroup button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#rangeGroup button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentRange = btn.dataset.range;
+    loadData();
+  });
+});
+
+document.querySelectorAll('#granularityGroup button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#granularityGroup button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentGran = btn.dataset.gran;
+    loadData();
+  });
+});
+
+/* ── Init ───────────────────────────────────────────────── */
+Chart.defaults.color = '#94a3b8';
+loadData();
+</script>
 {% endblock %}

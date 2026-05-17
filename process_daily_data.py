@@ -55,10 +55,6 @@ def hourly_avg_data_entry():
                         aqi_china=stats['avg_aqi_china']
                     )
                 hourly_avg.save()
-                
-                # debug
-                # print(f"Save hour {i}: {hourly_avg.__dict__}\n")
-                
                 print(f"Saved hourly average for hour {i} to DB.\n")
             except Exception as e:
                 print(f"Error saving hourly average for hour {i}: {e}")
@@ -125,9 +121,6 @@ def main():
                 )
             highlow.save()
             count, _ = SensorReading.objects.filter(timestamp__range=(start_of_day, end_of_day)).delete()
-            
-            # debug
-            # print(f"Save highlow data: {highlow.__dict__}\n")
             
             print(f"Successfully archived {yesterday}: Saved HighLowData and deleted {count} raw readings.\n")
             

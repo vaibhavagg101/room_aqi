@@ -1,109 +1,61 @@
-{% extends 'sensor/base.html' %} {% load static %} {% block title %} AQI
-Monitor: Dashboard {% endblock %} {% block content %}
-<p
-  id="stale-warning"
-  class="{% if not is_stale %}hidden{% else %}alert alert-dark{% endif %}"
-  role="alert"
->
-  Warning: Unable to get real-time reading from sensors. Displayed data may be
-  stale.
+{% extends 'sensor/base.html' %} {% load static %}
+{% block title %}AQI Monitor: Dashboard{% endblock %}
+{% block content %}
+
+<p id="stale-warning"
+   class="{% if not is_stale %}hidden{% else %}alert alert-warning text-center mx-auto{% endif %}"
+   role="alert" style="max-width: 80%;">
+  Warning: Unable to get a real-time reading from sensors. Displayed data may be stale.
 </p>
 
 <div class="glass-nav mx-auto p-4 mb-5" style="width: 80%; border-radius: 20px;">
   <div class="row align-items-center px-3">
+
     <div class="col-md-5 text-center mb-3 mb-md-0">
-      <div
-        class="card border-0 py-4"
-        id="aqi-card"
-        style="transition: background 1s ease; border-radius: 15px; background: rgba(0, 0, 0, 0.2);"
-      >
-        <h4 class="text-white-50">AQI</h4>
-        <h1 class="display-1 fw-bold text-white">
+      <div class="card border-0 py-4" id="aqi-card"
+           style="transition: background 1s ease; border-radius: 15px; background: #f0fdf4;">
+        <h4 class="mb-0" style="color: #64748b; font-size: 0.95rem; font-weight: 500; letter-spacing: 0.03em;">AQI</h4>
+        <h1 class="display-1 fw-bold" style="color: #1e293b;">
           <span id="aqi-india">{{ reading.aqi_india|floatformat:"0" }}</span>
-          <span id="aqi-usa" class="d-none"
-            >{{ reading.aqi_usa|floatformat:"0" }}</span
-          >
-          <span id="aqi-china" class="d-none"
-            >{{ reading.aqi_china|floatformat:"0" }}</span
-          >
+          <span id="aqi-usa"   class="d-none">{{ reading.aqi_usa|floatformat:"0" }}</span>
+          <span id="aqi-china" class="d-none">{{ reading.aqi_china|floatformat:"0" }}</span>
         </h1>
-        <small class="text-white-50">Real-time Status</small>
-        <small class="text-xxs text-white-50">
-          *AQI calculation based on selected country's standard
-        </small>
+        <small style="color: #94a3b8;">Real-time Status</small>
+        <small class="text-xxs" style="color: #94a3b8;">*Based on selected country standard</small>
       </div>
     </div>
 
     <div class="col-md-7">
       <div class="d-flex flex-column align-items-end">
-        <div
-          class="btn-group mb-3"
-          role="group"
-          aria-label="Dashboard Controls"
-        >
-          <button
-            onclick="india()"
-            type="button"
-            class="btn btn-outline-light btn-sm active"
-            id="india-btn"
-          >
-            &#x1F1EE;&#x1F1F3; India
-          </button>
-          <button
-            onclick="usa()"
-            type="button"
-            class="btn btn-outline-light btn-sm"
-            id="usa-btn"
-          >
-            &#x1F1FA;&#x1F1F8; USA
-          </button>
-          <button
-            onclick="china()"
-            type="button"
-            class="btn btn-outline-light btn-sm"
-            id="china-btn"
-          >
-            &#x1F1E8;&#x1F1F3; China
-          </button>
+
+        <div class="btn-group mb-3" role="group">
+          <button onclick="setActive('india')" type="button"
+                  class="btn btn-outline-secondary btn-sm active" id="india-btn">India</button>
+          <button onclick="setActive('usa')" type="button"
+                  class="btn btn-outline-secondary btn-sm" id="usa-btn">USA</button>
+          <button onclick="setActive('china')" type="button"
+                  class="btn btn-outline-secondary btn-sm" id="china-btn">China</button>
         </div>
 
-        <table
-          class="text-white-70 table-borderless table-sm w-100"
-          style="
-            background-color: transparent;
-            border-radius: 10px;
-            overflow: hidden;
-          ">
+        <table class="table-borderless table-sm w-100" style="background: transparent;">
           <thead>
-            <tr class="text-white-50 border-bottom border-secondary">
+            <tr class="border-bottom" style="color: #94a3b8; font-size: 0.82rem; font-weight: 500;">
               <th>Particle</th>
               <th class="text-end">Concentration</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody style="color: #1e293b;">
             <tr>
               <td>PM 1.0</td>
-              <td class="text-end">
-                <span id="pm1" class="fw-semibold"
-                  >{{ reading.pm1_0|floatformat:"0" }} µg/m³</span
-                >
-              </td>
+              <td class="text-end"><span id="pm1" class="fw-semibold">{{ reading.pm1_0|floatformat:"0" }} µg/m³</span></td>
             </tr>
             <tr>
               <td>PM 2.5</td>
-              <td class="text-end">
-                <span id="pm2" class="fw-semibold"
-                  >{{ reading.pm2_5|floatformat:"0" }} µg/m³</span
-                >
-              </td>
+              <td class="text-end"><span id="pm2" class="fw-semibold">{{ reading.pm2_5|floatformat:"0" }} µg/m³</span></td>
             </tr>
             <tr>
               <td>PM 10</td>
-              <td class="text-end">
-                <span id="pm10" class="fw-semibold"
-                  >{{ reading.pm10|floatformat:"0" }} µg/m³</span
-                >
-              </td>
+              <td class="text-end"><span id="pm10" class="fw-semibold">{{ reading.pm10|floatformat:"0" }} µg/m³</span></td>
             </tr>
           </tbody>
         </table>
@@ -112,145 +64,98 @@ Monitor: Dashboard {% endblock %} {% block content %}
   </div>
 </div>
 
-<div class="glass-nav mx-auto p-4 mb-5" style="width: 80%; border-radius: 20px;">  
+<div class="glass-nav mx-auto p-4 mb-5" style="width: 80%; border-radius: 20px;">
   <div class="row my-4 align-items-center">
     <div class="col-md-4 text-center mb-3 mb-md-0">
-      <div id="temp-card" class="card border-0 py-4 text-white" id="temp-card" style="transition: background 1s ease; border-radius: 15px; background: rgba(0, 0, 0, 0.2);">
-        <h4 class="text-white-50">Temperature</h4>
-        <h1 id="temp">{{ reading.temperature|floatformat:"0" }} °C</h1>
+      <div id="temp-card" class="card border-0 py-4"
+           style="transition: background 1s ease; border-radius: 15px; background: #fff7ed;">
+        <h4 style="color: #64748b; font-size: 0.95rem; font-weight: 500;">Temperature</h4>
+        <h1 id="temp" style="color: #1e293b;">{{ reading.temperature|floatformat:"0" }} °C</h1>
       </div>
     </div>
     <div class="col-md-4 text-center mb-3 mb-md-0">
-      <div id="hum-card" class="card border-0 py-4 text-white" id="hum-card" style="transition: background 1s ease; border-radius: 15px; background: rgba(0, 0, 0, 0.2);">
-        <h4 class="text-white-50">Humidity</h4>
-        <h1 id="hum">{{ reading.humidity|floatformat:"0" }}%</h1>
+      <div id="hum-card" class="card border-0 py-4"
+           style="border-radius: 15px; background: #eff6ff;">
+        <h4 style="color: #64748b; font-size: 0.95rem; font-weight: 500;">Humidity</h4>
+        <h1 id="hum" style="color: #1e293b;">{{ reading.humidity|floatformat:"0" }}%</h1>
       </div>
     </div>
     <div class="col-md-4 text-center mb-3 mb-md-0">
-      <div id="co2-card" class="card border-0 py-4 text-white" id="co2-card" style="transition: background 1s ease; border-radius: 15px; background: rgba(0, 0, 0, 0.2);">
-        <h4 class="text-white-50">CO2</h4>
-        <h1 id="co2">{{ reading.co2|floatformat:"0" }} ppm</h1>
+      <div id="co2-card" class="card border-0 py-4"
+           style="border-radius: 15px; background: #f5f3ff;">
+        <h4 style="color: #64748b; font-size: 0.95rem; font-weight: 500;">CO₂</h4>
+        <h1 id="co2" style="color: #1e293b;">{{ reading.co2|floatformat:"0" }} ppm</h1>
       </div>
     </div>
   </div>
 </div>
-<p class="text-center text-white-50" id="ts">{{ reading.timestamp|date:"d F, Y h:i:s A" }} IST</p>
+
+<p class="text-center" id="ts" style="color: #94a3b8; font-size: 0.85rem;">
+  {{ reading.timestamp|date:"d F, Y h:i:s A" }} IST
+</p>
 
 <script>
-  active_country = "india";
+  let active_country = "india";
 
   function aqiColor(aqi) {
-    value_limiter = Math.min(Math.max(aqi, 0), 200);
-    hue = 120 - (value_limiter / 200) * 120;
-    return `hsla(${hue}, 100%, 30%, .8)`;
+    const v = Math.min(Math.max(aqi, 0), 200);
+    const hue = 120 - (v / 200) * 120;
+    return `hsla(${hue}, 60%, 93%, 1)`;
   }
 
   function tempColor(temp) {
-    if (temp <= 16) {
-      return `hsla(212, 100%, 30%, .8)`;
-    } else if (temp >= 30) {
-      return `hsla(30, 100%, 30%, .8)`;
-    } else {
-      const ratio = (temp - 16) / (30 - 16);
-      const hue = 212 - ratio * (212 - 30);
-      return `hsla(${hue}, 100%, 30%, .8)`;
-    }
+    if (temp <= 16) return `hsla(212, 60%, 93%, 1)`;
+    if (temp >= 30) return `hsla(25, 70%, 93%, 1)`;
+    const ratio = (temp - 16) / (30 - 16);
+    const hue = 212 - ratio * (212 - 25);
+    return `hsla(${hue}, 60%, 93%, 1)`;
   }
 
   document.getElementById("temp-card").style.background = tempColor(
     parseFloat(document.getElementById("temp").innerText)
   );
-
   document.getElementById("aqi-card").style.background = aqiColor(
     parseInt(document.getElementById(`aqi-${active_country}`).innerText)
   );
 
+  function setActive(country) {
+    active_country = country;
+    ["india", "usa", "china"].forEach(c => {
+      document.getElementById(`aqi-${c}`).classList.toggle("d-none", c !== country);
+      document.getElementById(`${c}-btn`).classList.toggle("active", c === country);
+    });
+    document.getElementById("aqi-card").style.background = aqiColor(
+      parseInt(document.getElementById(`aqi-${active_country}`).innerText)
+    );
+  }
+
   function refreshData() {
     fetch("", { headers: { "X-Requested-With": "XMLHttpRequest" } })
-      .then((response) => response.json())
-      .then((data) => {
+      .then(r => r.json())
+      .then(data => {
         document.getElementById("ts").innerText = data.timestamp + " IST";
         document.getElementById("temp").innerText = data.temperature + " °C";
-        document.getElementById("hum").innerText = data.humidity + "%";
-        document.getElementById("co2").innerText = data.co2 + " ppm";
-        document.getElementById("pm1").innerText = data.pm1_0 + " µg/m³";
-        document.getElementById("pm2").innerText = data.pm2_5 + " µg/m³";
+        document.getElementById("hum").innerText  = data.humidity + "%";
+        document.getElementById("co2").innerText  = data.co2 + " ppm";
+        document.getElementById("pm1").innerText  = data.pm1_0 + " µg/m³";
+        document.getElementById("pm2").innerText  = data.pm2_5 + " µg/m³";
         document.getElementById("pm10").innerText = data.pm10 + " µg/m³";
         document.getElementById("aqi-india").innerText = data.aqi_india;
-        document.getElementById("aqi-usa").innerText = data.aqi_usa;
+        document.getElementById("aqi-usa").innerText   = data.aqi_usa;
         document.getElementById("aqi-china").innerText = data.aqi_china;
 
-        // Show or hide the stale warning
+        const warn = document.getElementById("stale-warning");
         if (data.is_stale) {
-          document.getElementById("stale-warning").classList.remove("hidden");
-          document
-            .getElementById("stale-warning")
-            .classList.add("alert", "alert-dark");
+          warn.classList.remove("hidden");
+          warn.classList.add("alert", "alert-warning");
         } else {
-          document.getElementById("stale-warning").classList.add("hidden");
-          document
-            .getElementById("stale-warning")
-            .classList.remove("alert", "alert-dark");
-
-          document.getElementById("aqi-card").style.background = aqiColor(
-            parseInt(document.getElementById(`aqi-${active_country}`).innerText)
-          );
-
-          document.getElementById("temp-card").style.background = tempColor(
-             data.temperature
-          );
+          warn.classList.add("hidden");
+          warn.classList.remove("alert", "alert-warning");
+          document.getElementById("aqi-card").style.background  = aqiColor(parseInt(document.getElementById(`aqi-${active_country}`).innerText));
+          document.getElementById("temp-card").style.background = tempColor(data.temperature);
         }
       })
-      .catch((error) => console.error("Error fetching data:", error));
-  }
-
-  function india() {
-    active_country = "india";
-
-    document.getElementById("aqi-india").classList.remove("d-none");
-    document.getElementById("aqi-usa").classList.add("d-none");
-    document.getElementById("aqi-china").classList.add("d-none");
-
-    document.getElementById("india-btn").classList.add("active");
-    document.getElementById("usa-btn").classList.remove("active");
-    document.getElementById("china-btn").classList.remove("active");
-
-    document.getElementById("aqi-card").style.background = aqiColor(
-      parseInt(document.getElementById(`aqi-${active_country}`).innerText)
-    );
-  }
-
-  function usa() {
-    active_country = "usa";
-
-    document.getElementById("aqi-india").classList.add("d-none");
-    document.getElementById("aqi-usa").classList.remove("d-none");
-    document.getElementById("aqi-china").classList.add("d-none");
-
-    document.getElementById("india-btn").classList.remove("active");
-    document.getElementById("china-btn").classList.remove("active");
-    document.getElementById("usa-btn").classList.add("active");
-
-    document.getElementById("aqi-card").style.background = aqiColor(
-      parseInt(document.getElementById(`aqi-${active_country}`).innerText)
-    );
-  }
-
-  function china() {
-    active_country = "china";
-
-    document.getElementById("aqi-india").classList.add("d-none");
-    document.getElementById("aqi-usa").classList.add("d-none");
-    document.getElementById("aqi-china").classList.remove("d-none");
-
-    document.getElementById("india-btn").classList.remove("active");
-    document.getElementById("usa-btn").classList.remove("active");
-    document.getElementById("china-btn").classList.add("active");
-
-    document.getElementById("aqi-card").style.background = aqiColor(
-      parseInt(document.getElementById(`aqi-${active_country}`).innerText)
-    );
-    
+      .catch(e => console.error("Fetch error:", e));
   }
 
   setInterval(refreshData, 5000);

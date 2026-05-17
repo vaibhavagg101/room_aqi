@@ -1,58 +1,64 @@
 .hidden {
   display: none !important;
-  opacity: 0;
 }
 
 body {
-  background-color: #1e1e1e;
-  color: #e0e0e0; 
+  background-color: #eef2f7;
+  color: #1e293b;
   min-height: 100vh;
 }
 
 .glass-nav {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px); 
-  /* -webkit-backdrop-filter: blur(10px);  */
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  border-radius: 15px; 
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+  border-radius: 15px;
   margin-top: 20px;
 }
 
-/* Navigation Links Styling */
-.navbar-dark .navbar-nav .nav-link {
-  color: rgba(255, 255, 255, 0.7);
+.navbar-light .navbar-brand {
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.navbar-light .navbar-nav .nav-link {
+  color: rgba(30, 41, 59, 0.6);
   font-weight: 500;
-  transition: color 0.3s ease;
+  transition: color 0.2s ease;
 }
 
-.navbar-dark .navbar-nav .nav-link:hover,
-.navbar-dark .navbar-nav .nav-link.active {
-  color: #ffffff;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+.navbar-light .navbar-nav .nav-link:hover,
+.navbar-light .navbar-nav .nav-link.active {
+  color: #1e293b;
 }
 
-/* Width Logic: Desktop vs Tablet vs Mobile */
+.navbar-toggler-icon {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2830,41,59,0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
 .nav-container-wrapper {
-  width: 80%; /* Default Desktop: 80% */
-  margin: 0 auto; /* Center it */
+  width: 80%;
+  margin: 0 auto;
 }
 
-/* Tablet Breakpoint (roughly < 992px) */
 @media (max-width: 991.98px) {
   .nav-container-wrapper {
     width: 95%;
   }
 }
 
-/* Mobile Breakpoint (roughly < 576px) */
 @media (max-width: 576px) {
   .nav-container-wrapper {
     width: 90%;
-    /* margin-top: 0; */
   }
 }
 
 .text-xxs {
-    font-size: 0.65rem;
+  font-size: 0.65rem;
+}
+
+.text-muted-strong {
+  color: #64748b;
 }

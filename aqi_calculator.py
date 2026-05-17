@@ -26,8 +26,7 @@ def calculate_aqi_score(concentration, breakpoints):
 
 class AQICalculator:
     def __init__(self):
-        # Define Breakpoints: ((Conc_Low, Conc_High), (AQI_Low, AQI_High))
-        
+        # ((Conc_Low, Conc_High), (AQI_Low, AQI_High))
         # --- INDIA (CPCB) STANDARDS ---
         self.india_pm25 = [
             ((0, 30), (0, 50)),
@@ -35,7 +34,7 @@ class AQICalculator:
             ((60, 90), (101, 200)),
             ((90, 120), (201, 300)),
             ((120, 250), (301, 400)),
-            ((250, 1000), (401, 500)) # Upper limit extrapolation
+            ((250, 1000), (401, 500))
         ]
         self.india_pm10 = [
             ((0, 50), (0, 50)),
@@ -47,7 +46,6 @@ class AQICalculator:
         ]
 
         # --- USA (EPA 2024 Updated) STANDARDS ---
-        # Note: EPA uses "truncated" concentrations (integer for PM10, 1 decimal for PM2.5)
         self.us_pm25 = [
             ((0.0, 9.0), (0, 50)),
             ((9.1, 35.4), (51, 100)),

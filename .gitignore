@@ -6,6 +6,7 @@
 *.pot
 *.pyc
 sensor/__pycache__/
+room_aqi/__pycache__/
 __pycache__/
 local_settings.py
 db.sqlite3
